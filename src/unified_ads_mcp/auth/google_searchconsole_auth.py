@@ -196,7 +196,8 @@ class GoogleSearchConsoleAuth:
                 "created_at": int(time.time()),
             }
             if self._credentials.expiry:
-                token_data["expiry"] = self._credentials.expiry.timestamp()
+                # naive UTC: without the zone it would be stored in local time, an hour or two too early
+                token_data["expiry"] = self._credentials.expiry.replace(tzinfo=timezone.utc).timestamp()
             save_token("google_searchconsole", token_data)
 
     def invalidate(self) -> None:

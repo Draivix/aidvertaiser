@@ -21,7 +21,7 @@ Configuration:
 import os
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -332,7 +332,8 @@ class GoogleAdsAuth:
             }
             # Save expiry if available
             if self._credentials.expiry:
-                token_data["expiry"] = self._credentials.expiry.timestamp()
+                # naive UTC: without the zone it would be stored in local time, an hour or two too early
+                token_data["expiry"] = self._credentials.expiry.replace(tzinfo=timezone.utc).timestamp()
             save_token("google", token_data)
 
     def _is_token_valid(self, token_data: dict) -> bool:

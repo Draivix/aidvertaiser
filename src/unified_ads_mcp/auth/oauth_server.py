@@ -11,7 +11,9 @@ Token Caching:
 """
 
 import json
+import os
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -468,10 +470,12 @@ def save_token(platform: str, token_data: dict) -> None:
     cache_file = TOKEN_CACHE_DIR / f"{platform}_token.json"
 
     try:
-        with open(cache_file, "w", encoding="utf-8") as f:
+        # Swap the file in one step: a process reading it meanwhile must never find it empty,
+        # it would take that for "not signed in". mkstemp makes it readable by the owner only.
+        fd, tmp_name = tempfile.mkstemp(dir=TOKEN_CACHE_DIR, prefix=f".{platform}_token.")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(token_data, f, indent=2)
-        # Set restrictive permissions (readable only by owner)
-        cache_file.chmod(0o600)
+        os.replace(tmp_name, cache_file)
     except Exception as e:
         print(f"[OAuth] Failed to save {platform} token: {e}", file=sys.stderr)
 
